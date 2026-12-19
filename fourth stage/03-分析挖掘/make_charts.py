@@ -23,6 +23,7 @@ C_MAIN, C_ALT, C_ACC, C_WARN, C_GREY = "#2F5597", "#4E9F8C", "#E8A33D", "#C0504D
 PALETTE = [C_MAIN, C_ALT, C_ACC, C_WARN, C_GREY, "#6B7FD7", "#97B4D8"]
 
 FONT_CANDIDATES = [
+    "C:/Windows/Fonts/msyh.ttc",
     "/mnt/c/Windows/Fonts/msyh.ttc",
     "/mnt/c/Windows/Fonts/simhei.ttf",
     "/mnt/c/Windows/Fonts/simsun.ttc",
@@ -116,7 +117,7 @@ def chart2_applicants(flat, out_dir, produced):
     rows = sorted(rows, key=lambda r: (int(r[2]), r[0]))
     labels = [r[0][:26] for r in rows]
     vals = [int(r[2]) for r in rows]
-    colors = [C_MAIN if r[1] == "机构" else C_ALT for r in rows]
+    colors = [{"机构":C_MAIN,"自然人":C_ALT}.get(r[1],C_GREY) for r in rows]
     fig, ax = plt.subplots(figsize=(9.2, 4.8))
     bars = ax.barh(labels, vals, color=colors, edgecolor="white")
     ax.bar_label(bars, labels=[str(v) for v in vals], fontsize=9, padding=3)
@@ -124,7 +125,7 @@ def chart2_applicants(flat, out_dir, produced):
     style(ax, "申请人排名（TOP10，按专利数去重）", xlabel="专利数", grid_axis="x")
     handles = [plt.Rectangle((0, 0), 1, 1, color=C_MAIN),
                plt.Rectangle((0, 0), 1, 1, color=C_ALT)]
-    ax.legend(handles, ["机构", "自然人"], frameon=False, loc="lower right")
+    ax.legend(handles+[plt.Rectangle((0,0),1,1,color=C_GREY)], ["机构", "自然人", "待核实"], frameon=False, loc="lower right")
     save(fig, out_dir, "图2-申请人排名.png", produced)
 
 
@@ -151,7 +152,7 @@ def chart3_citations(flat, out_dir, produced):
     axes[1].barh(y, p_vals, color=C_MAIN, label="专利引用 P", edgecolor="white")
     axes[1].barh(y, n_vals, left=p_vals, color=C_ACC, label="非专利引用 N", edgecolor="white")
     axes[1].set_yticks(list(y))
-    axes[1].set_yticklabels([f"专利{r[0]}" for r in outdeg], fontsize=9)
+    axes[1].set_yticklabels([r[6] for r in outdeg], fontsize=9)
     for i, r in enumerate(outdeg):
         axes[1].text(int(r[4]) + 8, i, str(r[4]), va="center", fontsize=9)
     axes[1].set_xlim(0, max([int(r[4]) for r in outdeg], default=1) * 1.18)
@@ -171,16 +172,16 @@ def chart4_cited(flat, out_dir, produced):
 
     top = countries[:5]
     rest = sum(int(r[1]) for r in countries[5:])
-    labels = [r[0] for r in top] + ([f"其他 {len(countries) - 5} 国"] if rest else [])
+    labels = [r[0] for r in top] + ([f"其余 {len(countries) - 5} 类"] if rest else [])
     vals = [int(r[1]) for r in top] + ([rest] if rest else [])
     wedges, _, autotexts = axes[0].pie(
-        vals, autopct="%1.1f%%", startangle=105, pctdistance=0.75,
+        vals, autopct=lambda v: f"{v:.1f}%" if v>15 else "", startangle=105, pctdistance=0.75,
         colors=PALETTE[: len(vals)], wedgeprops={"width": 0.42, "edgecolor": "white"})
     for t in autotexts:
         t.set_fontsize(8.5)
     axes[0].legend(wedges, [f"{l}（{v}）" for l, v in zip(labels, vals)],
                    loc="center left", bbox_to_anchor=(0.92, 0.5), frameon=False, fontsize=9)
-    axes[0].set_title("被引专利文献的来源国别", fontsize=12, fontweight="bold", color="#1F3864")
+    axes[0].set_title("被引文献的公布局代码", fontsize=12, fontweight="bold", color="#1F3864")
 
     xs = [f"{r[0]}s" for r in decades]
     ys = [int(r[1]) for r in decades]
@@ -200,7 +201,7 @@ def chart5_claims(flat, out_dir, produced):
     langs = rows_of(flat, "lang_split")
     fig, axes = plt.subplots(1, 2, figsize=(12.0, 4.6))
 
-    xs = [f"{r[1]}\n({r[2]})" for r in structure]
+    xs = [r[1] for r in structure]
     indep = [int(r[3]) for r in structure]
     dep = [int(r[4]) for r in structure]
     pos = list(range(len(structure)))
@@ -209,9 +210,10 @@ def chart5_claims(flat, out_dir, produced):
     for i, (a, b) in enumerate(zip(indep, dep)):
         axes[0].text(i, a + b + 0.8, str(a + b), ha="center", fontsize=9)
     axes[0].set_xticks(pos)
-    axes[0].set_xticklabels(xs, fontsize=7.5)
-    style(axes[0], "各文献权利要求结构 TOP8（含多语言合计）", ylabel="权利要求条数")
+    axes[0].set_xticklabels(xs, fontsize=8, rotation=32, ha="right")
+    style(axes[0], "各文献权利要求结构 TOP8（按文献内编号去重）", ylabel="权利要求条数")
     axes[0].legend(frameon=False)
+    axes[0].set_ylim(0,max(a+b for a,b in zip(indep,dep))*1.25)
 
     lang_names = [r[0] for r in langs]
     claim_cnt = [int(r[1]) for r in langs]
@@ -277,4 +279,3 @@ def _load_default():
 if __name__ == "__main__":
     charts = build_all(_load_default(), HERE / "图表")
     print("已生成：" + ", ".join(p.name for p in charts))
-

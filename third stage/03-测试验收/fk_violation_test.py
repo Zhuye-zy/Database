@@ -7,6 +7,10 @@ CASES=[("patent_applicant","patent_id"),("patent_applicant","person_id"),
        ("patent_citation","citing_patent_id"),("patent_citation","cited_patent_id"),
        ("patent_classification","patent_id"),("legal_status_event","patent_id"),
        ("claim","publication_id"),("publication","patent_id")]
+def matches(actual,expected):
+    # Restore may change trigger order. Both named FKs protect the source ID.
+    return actual==expected or (expected=="fk_patent_citation_citing_patent_id" and actual=="fk_citation_source_pair")
+
 def main():
     report=Report("fk_result");conn=None
     try:
@@ -24,8 +28,8 @@ def main():
                         cur.execute(sql.SQL("UPDATE {} SET {}=%s WHERE ctid=(SELECT ctid FROM {} LIMIT 1)").format(sql.Identifier(table),sql.Identifier(column),sql.Identifier(table)),(-9223372036854775807,))
                         require(False,"违规 UPDATE 未被外键拒绝")
                     except ForeignKeyViolation as error:
-                        require(error.diag.constraint_name==expected,"触发了其他约束: "+str(error.diag.constraint_name))
-                        return {"constraint":expected,"sqlstate":error.pgcode}
+                        require(matches(error.diag.constraint_name,expected),"触发了其他约束: "+str(error.diag.constraint_name))
+                        return {"constraint":error.diag.constraint_name,"sqlstate":error.pgcode}
                     finally:cur.execute("ROLLBACK TO SAVEPOINT fk_case");cur.execute("RELEASE SAVEPOINT fk_case")
                 report.case(table+"."+column,check)
             # INSERT cases supply all required fields so FK, rather than NOT NULL,
@@ -46,8 +50,8 @@ def main():
                         cur.execute(query,params)
                         require(False,"违规 INSERT 未被外键拒绝")
                     except ForeignKeyViolation as error:
-                        require(error.diag.constraint_name==constraint,"INSERT 触发了其他约束")
-                        return {"constraint":constraint,"sqlstate":error.pgcode,"operation":"INSERT"}
+                        require(matches(error.diag.constraint_name,constraint),"INSERT 触发了其他约束")
+                        return {"constraint":error.diag.constraint_name,"sqlstate":error.pgcode,"operation":"INSERT"}
                     finally:cur.execute("ROLLBACK TO SAVEPOINT insert_fk");cur.execute("RELEASE SAVEPOINT insert_fk")
                 report.case(name,check)
             report.case("all_table_contents_unchanged",lambda:require(fingerprint(cur)==before,"反例测试改变业务内容"))

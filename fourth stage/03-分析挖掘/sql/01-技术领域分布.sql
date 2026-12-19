@@ -4,7 +4,7 @@
 --   1) 分类号来自官方样例 XML 的 (51)(52)(58) 字段，IPC 与 CPC 两套体系分开统计，不混算；
 --   2) 顶层统计按"专利"去重（count(DISTINCT patent_id)），因为同一专利可有多条分类号；
 --   3) classification.section 为部（A–H/Y），class_no 为大类号，subclass 为小类字母；
---   4) 部的名称取自 WIPO IPC 标准（非本库数据），见报告中的对照表。
+--   4) 数据库仅保存部别代码，查询以代码为准。
 
 -- @query: ipc_section | 分类体系的部级分布（专利去重 + 分类号条数）
 SELECT c.scheme_code                                   AS "分类体系",
@@ -26,7 +26,7 @@ FROM patentdb.patent_classification pc
 JOIN patentdb.classification c USING (scheme_code, symbol)
 WHERE c.section IS NOT NULL AND c.class_no IS NOT NULL
 GROUP BY pc.scheme_code, (c.section || c.class_no)
-ORDER BY count(DISTINCT pc.patent_id) DESC, "大类"
+ORDER BY count(DISTINCT pc.patent_id) DESC, "大类", pc.scheme_code
 LIMIT 12;
 
 -- @query: coverage | 分类覆盖度（有分类号的专利占比）

@@ -17,6 +17,7 @@ from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Polygon, Ellipse
 
 HERE = Path(__file__).resolve().parent
 FONT_CANDIDATES = [
+    "C:/Windows/Fonts/msyh.ttc",
     "/mnt/c/Windows/Fonts/msyh.ttc",
     "/mnt/c/Windows/Fonts/simhei.ttf",
     "/mnt/c/Windows/Fonts/simsun.ttc",
@@ -99,7 +100,7 @@ def usecase(ax, cx, cy, text, w=30, h=8.4, fs=9.5):
 def diagram_use_case():
     """图A 用例图：三类参与者与六项核心用例。"""
     fig, ax = canvas(13, 7.4, 130, 74)
-    title(ax, "图A 系统用例图：专利数据关系数据库的典型使用场景", 65, 71)
+    title(ax, "图A　专利数据关系数据库的典型使用场景", 65, 71)
 
     ax.add_patch(FancyBboxPatch((26, 8), 78, 57, boxstyle="round,pad=0.6,rounding_size=2",
                                 facecolor="#FCFCFD", edgecolor=GREY, linewidth=1.4, linestyle="--"))
@@ -108,7 +109,7 @@ def diagram_use_case():
 
     left = [(52, 46, "浏览全部 43 张业务表\n（前端列表 + 行数）"),
             (52, 33, "查看专利/文献详情\n（标题·摘要·权利要求）"),
-            (52, 20, "按申请人 / 发明人 检索")]
+            (52, 20, "按申请人 / 年份检索")]
     right = [(84, 46, "按分类号 / 技术领域 查询"),
              (84, 33, "查看引用关系\n（P 专利 / N 非专利）"),
              (84, 20, "执行统计分析\n并导出图表与结果")]
@@ -124,7 +125,8 @@ def diagram_use_case():
     for cy in (46, 33, 20):
         arrow(ax, (115, 28), (99, cy), color=GREY, lw=1.2, style="-", ms=10)
 
-    rbox(ax, 30, -6, 70, 9,
+    arrow(ax, (15, 20), (37, 20), color=GREY, lw=1.2, style="-", ms=10)
+    rbox(ax, 26, 0.8, 78, 5,
          "非功能约束：全表可浏览（43 表列表）· 详情只显示活动文献 · 数据库异常返回 HTTP 503 并明确提示",
          fc="#F5F5F5", ec=GREY, fs=9, tc="#404040")
     return save(fig, "图A-用例图.png")
@@ -133,9 +135,9 @@ def diagram_use_case():
 STAGES = [
     ("①", "官方样例获取与数据手册研读", "A", "17 个基础 XML · 5 类数据集 · 数据手册与 INID 码"),
     ("②", "XML 结构解析与概念设计", "A", "实体清单 · 六域 ER 图 · 基数与参与约束"),
-    ("③", "关系模式转换与建表 SQL", "B", "43 业务表 · 345 字段 · 91 外键 · 143 索引"),
-    ("④", "解析导入与审计留痕", "B", "3576 行数据 · 幂等 UPSERT · stage2_meta 审计"),
-    ("⑤", "验收测试与前端展示", "C", "151 条用例全通过 · 43 表前端列表与详情"),
+    ("③", "关系模式转换与建表 SQL", "B", "43 业务表 · 345 字段 · 93 外键 · 146 索引"),
+    ("④", "解析导入与审计留痕", "B", "3709 行数据 · 幂等 UPSERT · stage2_meta 审计"),
+    ("⑤", "验收测试与前端展示", "C", "184 条用例全通过 · 43 表前端列表与详情"),
     ("⑥", "分析挖掘与文档整合", "D", "21 条分析 SQL · 6 张统计图 · 设计文档与 PPT"),
 ]
 
@@ -180,7 +182,7 @@ def diagram_overall_flow():
 LAYERS = [
     ("展示层", BLUE, ["Flask 路由：/ 首页 43 表列表", "/table/<name> 通用表浏览", "/patent/<id> 详情（活动文献）"]),
     ("分析层", TEAL, ["21 条分析 SQL（5 个主题）", "run_analysis.py → CSV/JSON 证据", "6 张统计图，供报告与 PPT 引用"]),
-    ("存储层", NAVY, ["PostgreSQL 16 · schema patentdb", "43 业务表 / 345 字段 / 91 外键", "143 索引 · stage2_meta 审计"]),
+    ("存储层", NAVY, ["PostgreSQL 16 · schema patentdb", "43 业务表 / 345 字段 / 93 外键", "146 索引 · stage2_meta 审计"]),
     ("导入层", AMBER, ["import_samples.py 主控 + import_support.py", "SHA256 校验 · 逻辑根切分 · 幂等 UPSERT", "失败整批回滚 + 字段级错误留痕"]),
     ("数据源层", GREY, ["US 申请公布 / US 授权公告 / EP 全文 / EP DOCDB / 法律状态",
                         "17 个基础 XML（保留原始 CRLF 字节）"]),
@@ -285,14 +287,14 @@ def diagram_import_flow():
 
 PHASES = [
     ("① 环境准备", BLUE, "#EAF1FB",
-     ["创建一次性容器\n（唯一名称 + 随机端口）", "执行三个建库 SQL\n（建表 / 审计迁移 / 导入审计）",
+     ["创建一次性容器\n（唯一名称 + 随机端口）", "执行五个建库 SQL\n（业务与审计 / 约束与注释）",
       "源文件 SHA256 校验\n（17 个基础 XML）"]),
     ("② 数据导入", TEAL, "#E9F5F2",
      ["基础 XML 导入\n（基础口径）", "补充样例导入\n（EP 全文 / DOCDB / 法律状态）",
       "批次样例与幂等重跑\n（行数不翻倍）"]),
     ("③ 测试验证", AMBER, "#FDF3E3",
      ["故障注入验收 6/6", "冒烟测试 48/48", "外键违规 14/14",
-      "复杂与边界 12/12", "前端用例 71/71"]),
+      "复杂与边界 12/12", "前端 73 项\n语义与权限 31 项"]),
     ("④ 交付留证", "#7B5EA7", "#F3EEF8",
      ["46 表内容一致性", "pg_dump 备份\n（patentdb-phase3.dump）", "独立数据库恢复比对",
       "*_result.json + 退出码"]),
@@ -302,7 +304,7 @@ PHASES = [
 def diagram_acceptance_flow():
     """图E 验收流程图：verify_fresh.py 的一次性全新复现。"""
     fig, ax = canvas(13.6, 7.6, 136, 76)
-    title(ax, "图E 验收流程图：verify_fresh.py 全新容器复现（151 条用例全部 PASS）", 68, 72)
+    title(ax, "图E 验收流程图：verify_fresh.py 全新容器复现（184 条用例全部 PASS）", 68, 72)
 
     w = 29
     xs = [4, 37, 70, 103]
@@ -414,6 +416,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
-
-

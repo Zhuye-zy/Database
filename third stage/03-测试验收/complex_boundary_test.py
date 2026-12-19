@@ -74,7 +74,7 @@ def main():
                 raise AssertionError("VARCHAR(500) 越界未被拒绝")
             transaction_case("varchar_limit_rejection",too_long)
             def internal_citation():
-                cur.execute("SELECT patent_id FROM patent ORDER BY patent_id LIMIT 2");a,b=[r[0] for r in cur.fetchall()]
+                cur.execute("SELECT citing_patent_id FROM patent_citation WHERE citation_type='P' ORDER BY citation_id LIMIT 1");a=cur.fetchone()[0];cur.execute("SELECT min(patent_id) FROM patent WHERE patent_id<>%s",(a,));b=cur.fetchone()[0]
                 cur.execute("UPDATE patent_citation SET citing_patent_id=%s,cited_patent_id=%s WHERE citation_id=(SELECT min(citation_id) FROM patent_citation WHERE citation_type='P') RETURNING citation_id",(a,b));cid=cur.fetchone()[0]
                 cur.execute("SELECT x.patent_id,y.patent_id FROM patent_citation c JOIN patent x ON x.patent_id=c.citing_patent_id JOIN patent y ON y.patent_id=c.cited_patent_id WHERE citation_id=%s",(cid,));require(cur.fetchone()==(a,b),"库内双端正例连接失效")
                 return "事务内测试正例，回滚；不将测试引用作为官方数据"

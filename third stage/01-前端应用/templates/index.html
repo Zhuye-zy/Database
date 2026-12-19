@@ -1,17 +1,6 @@
-{% extends "base.html" %}
-{% block title %}全部数据表{% endblock %}
-{% block content %}
-<h1>全部业务表（schema：{{ schema }}）</h1>
-<p>共 <strong>{{ total }}</strong> 张表。</p>
-<table>
-  <tr><th>#</th><th>表名</th><th>行数</th><th>操作</th></tr>
-  {% for r in rows %}
-  <tr>
-    <td>{{ loop.index }}</td>
-    <td>{{ r.name }}</td>
-    <td>{{ r.count }}</td>
-    <td><a href="{{ url_for('table_view', name=r.name) }}">查看</a></td>
-  </tr>
-  {% endfor %}
-</table>
-{% endblock %}
+{% extends "base.html" %}{% block content %}
+<div class="tag">数据库概览</div><h1>全部业务表</h1>
+<div class="metrics"><span><b>{{ total }}</b> 张表</span><span><b>{{ "{:,}".format(rows|sum(attribute='count')) }}</b> 条业务记录</span><span>模式　{{schema}}</span></div>
+{% include 'filters.html' %}
+<p class="links">常用查询　<a href="/table/patent">申请主表</a><a href="/search?q=0890251">多语言权项</a><a href="/search?q=RE045254">引用最多的文献</a><a href="/search?year=1979">1979 年公布</a></p>
+<div class="scroll"><table><tr><th>序号</th><th>业务表名</th><th>记录数</th><th>数据</th></tr>{% for r in rows %}<tr><td>{{loop.index}}</td><td><a href="/table/{{r.name}}">{{r.name}}</a></td><td>{{r.count}}</td><td><a href="/table/{{r.name}}">浏览明细</a></td></tr>{% endfor %}</table></div>{% endblock %}

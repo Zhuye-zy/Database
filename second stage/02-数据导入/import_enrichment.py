@@ -70,10 +70,11 @@ for code in sorted(state_codes):
 ins('dataset',['dataset_id','dataset_code','dataset_name_cn','dataset_name_en','office_code','data_category','file_format','manual_ref','description'],
  [5,'EP_LEGAL_STATUS','EP patent legal status sample','EP patent legal status sample','EP','legal-status','XML','https://ipdps.cnipa.gov.cn/#/MyHome','Official IPDPS sample EP-PA-PRSO-FILE, one logical document'])
 app=one(ld,'application-reference'); publication=one(ld,'publication-reference')
-aa,an,ak,ad=docinfo(app);pa,pn,pk,pd=docinfo(publication)
+legal_key=docinfo(app)
+aa,an,ak,ad=legal_key;pa,pn,pk,pd=docinfo(publication)
 if not all((aa,an,ad,pa,pn,pk,pd)):raise RuntimeError('Incomplete legal sample bibliographic identifiers')
 ins('patent',['patent_id','dataset_id','appln_auth','appln_nr','appln_kind','appln_nr_original','appln_filing_date','appln_filing_date_raw','appln_lang','int_phase','reg_phase','nat_phase'],
- [1001,5,aa,an,ak or 'NA',an,dt(ad),ad,publication.get('lang','en').upper()[:2],'N','N','N'])
+ [1001,5,aa,an,ak or 'NA',an,dt(ad),ad,publication.get('lang','en').upper()[:2],None,None,None])
 ins('publication',['publication_id','patent_id','dataset_id','publn_auth','publn_nr','publn_kind','publn_date','publn_date_raw','publn_lg','publn_first_grant','docdb_doc_id'],
  [1001,1001,5,pa,pn,pk,dt(pd),pd,publication.get('lang','en').upper()[:2],'N',publication.get('doc-id')])
 legal_categories={}
@@ -123,7 +124,7 @@ ins('patent_family',['family_id','family_type','source_family_id','dataset_id','
 lmid=lfid*100+1
 ins('patent_family_member',['member_id','family_id','member_patent_id','member_seq','is_representative','member_type'],[lmid,lfid,1001,1,'Y','INPADOC'])
 ins('family_member_application_ref',['member_appln_ref_id','member_id','data_format','doc_id','country_code','appln_nr','appln_kind'],
- [lmid*100+1,lmid,'legal-status',app.get('doc-id'),aa,an,ak or None])
+ [lmid*100+1,lmid,'legal-status',app.get('doc-id'),*legal_key[:3]])
 ins('family_member_publication_ref',['member_publn_ref_id','member_id','data_format','sequence_nr','doc_id','country_code','publn_nr','publn_kind','publn_date_raw'],
  [lmid*100+1,lmid,'legal-status',1,publication.get('doc-id'),pa,pn,pk,pd])
 for ev in direct(ld,'legal-event'):

@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Fresh PostgreSQL integration test. No writes to persistent patentdb."""
 from pathlib import Path
-import subprocess,os,sys,time,json,hashlib,ast
+import secrets,subprocess,os,sys,time,json,hashlib,ast
 S=Path(__file__).resolve().parents[1]
 OUT=S/"07-验收结果/临时数据库";OUT.mkdir(parents=True,exist_ok=True)
-C="patentdb-stage2-check-"+str(os.getpid())
+C="patentdb-stage2-check-"+secrets.token_hex(6)
 ENV={**os.environ,"PATENT_CONTAINER":C,"PYTHONDONTWRITEBYTECODE":"1","PATENT_LOG_DIR":str(OUT/"导入日志")}
+ENV["POSTGRES_PASSWORD"]=secrets.token_hex(20)
 IMAGE=os.environ.get("POSTGRES_IMAGE","docker.m.daocloud.io/library/postgres:16")
 logs=[];checks=[]
 def run(args,txt=None,ok=True):
@@ -23,9 +24,9 @@ def load():
  for n in ["import_samples.py","import_enrichment.py"]:
   run([sys.executable,"-B",str(S/"02-数据导入"/n)])
 try:
- run(["docker","run","-d","--name",C,"-e","POSTGRES_PASSWORD=stage2-disposable","-e","POSTGRES_DB=patentdb",IMAGE])
+ run(["docker","run","-d","--name",C,"-e","POSTGRES_PASSWORD","-e","POSTGRES_DB=patentdb",IMAGE])
  for _ in range(45):
-  if run(["docker","exec",C,"pg_isready","-U","postgres"],ok=False).returncode==0:break
+  if run(["docker","exec",C,"pg_isready","-h","127.0.0.1","-U","postgres"],ok=False).returncode==0:break
   time.sleep(1)
  else:raise RuntimeError("PostgreSQL readiness timeout")
  for p in sorted((S/"01-数据库结构").glob("*.sql")):sql(p.read_text())

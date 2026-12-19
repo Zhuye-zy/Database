@@ -31,13 +31,13 @@ counts={n:len(rows) for n,rows in data.items()}
 export("逐表行数",[{"table":n,"rows":v} for n,v in counts.items()])
 coverage=[{"table":c["table_name"],"column":c["column_name"],"rows":counts[c["table_name"]],"non_null":sum(r[c["column_name"]] is not None for r in data[c["table_name"]])} for c in columns]
 export("字段非空覆盖",coverage)
-expected={'patent':19,'publication':19,'dataset':5,'title':30,'abstract':13,'description_section':538,'drawing':92,'claim':184,'claim_dependency':84,'patent_citation':805,'patent_citation_category':789,'non_patent_citation':297,'patent_family':3,'patent_family_member':11,'family_member_application_ref':21,'family_member_publication_ref':37,'family_abstract':1,'legal_status_event':10,'designated_state':47,'related_application':11,'international_application':1,'priority_claim':3,'family_citation':0}
+expected={'patent':19,'publication':19,'dataset':5,'title':30,'abstract':13,'description_section':538,'drawing':92,'claim':184,'claim_dependency':228,'patent_citation':805,'patent_citation_category':789,'non_patent_citation':297,'patent_family':3,'patent_family_member':11,'family_member_application_ref':21,'family_member_publication_ref':37,'family_abstract':1,'legal_status_event':10,'designated_state':47,'related_application':11,'international_application':1,'priority_claim':3,'family_citation':0}
 for n,v in expected.items():
  if counts.get(n)!=v:issues.append(f"{n}: expected {v}, got {counts.get(n)}")
 if len(names)!=43 or len(columns)!=345:issues.append("Expected 43 tables / 345 columns")
-if sum(c["contype"]=="f" and c["convalidated"] for c in constraints)!=91:issues.append("Expected 91 validated foreign keys")
+if sum(c["contype"]=="f" and c["convalidated"] for c in constraints)!=93:issues.append("Expected 93 validated foreign keys")
 if sum(c["contype"]=="p" for c in constraints)!=43:issues.append("Expected 43 primary keys")
-if sum(i["indexname"].startswith("ix_") for i in indexes)!=78:issues.append("Expected 78 supporting indexes")
+if sum(i["indexname"].startswith("ix_") for i in indexes)!=80:issues.append("Expected 80 supporting indexes")
 # Compare every prepared field of every base-source row with actual DB values.
 from sample_mapping import prepare_sources
 ns=prepare_sources(S/"05-官方来源/01-四类基础样例")
@@ -63,7 +63,7 @@ for r in supplement:
  if r["mismatches"]:issues.append(f"{r['table_name']}: {r['mismatches']} supplement source mismatches")
 checks={
  "ISA":"""SELECT count(*) FROM patentdb.person p LEFT JOIN patentdb.natural_person n USING(person_id) LEFT JOIN patentdb.organization o USING(person_id)
- WHERE NOT ((p.person_type='N' AND n.person_id IS NOT NULL AND o.person_id IS NULL) OR (p.person_type='L' AND o.person_id IS NOT NULL AND n.person_id IS NULL))""",
+ WHERE NOT ((p.person_type='U' AND n.person_id IS NULL AND o.person_id IS NULL) OR (p.person_type='N' AND n.person_id IS NOT NULL AND o.person_id IS NULL) OR (p.person_type='L' AND o.person_id IS NOT NULL AND n.person_id IS NULL))""",
  "claim_cross_document":"""SELECT count(*) FROM patentdb.claim_dependency d JOIN patentdb.claim a ON a.claim_id=d.dependent_claim_id JOIN patentdb.claim b ON b.claim_id=d.parent_claim_id WHERE a.publication_id<>b.publication_id OR a.lang_code<>b.lang_code""",
  "citation_owner":"""SELECT count(*) FROM patentdb.patent_citation c JOIN patentdb.publication p ON p.publication_id=c.citing_publication_id WHERE c.citing_patent_id<>p.patent_id""",
  "citation_missing_raw":"""SELECT count(*) FROM patentdb.patent_citation WHERE citation_type='P' AND cited_publn_id IS NULL AND coalesce(cited_doc_number,'')=''""",

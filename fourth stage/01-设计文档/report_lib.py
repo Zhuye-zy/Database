@@ -166,9 +166,11 @@ def new_table(doc: Document, header, rows, widths_cm=None, *, size=10.5,
                              else WD_ALIGN_PARAGRAPH.LEFT,
                              indent_chars=0, space_before=1, space_after=1, line_spacing=1.15)
     if widths_cm:
+        t.autofit=False
         for j, width in enumerate(widths_cm):
             if width is None:
                 continue
+            t.columns[j].width = Cm(width)
             for r in t.rows:
                 r.cells[j].width = Cm(width)
     return t
@@ -230,4 +232,3 @@ def fill_table(table: Table, data, *, size=10.5, header_fill="DCE6F1"):
             if i == 0:
                 _shade(cell, header_fill)
     return table
-

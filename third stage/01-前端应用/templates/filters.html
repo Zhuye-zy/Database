@@ -1,0 +1,1 @@
+<form action="/search">{% for k,title,hint in [('q','文献号、申请号或标题','例如 RE045254'),('name','申请人','例如 Siemens'),('code','分类号前缀','例如 H04'),('year','公布年份','例如 2014')] %}<label>{{title}}<input name="{{k}}" placeholder="{{hint}}" value="{{request.args.get(k,'')}}" maxlength="120"></label>{% endfor %}<button>检索文献</button></form>

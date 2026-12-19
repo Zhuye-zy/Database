@@ -1,0 +1,3 @@
+{% extends "base.html" %}{% block content %}<h1>文献检索</h1>{% include 'filters.html' %}
+<p>{{'仅显示前 200 篇，请缩小检索范围' if more else '找到 %d 篇活动文献'|format(hits|length)}}　<a href="/search">清空条件</a></p>
+{% for h in hits %}<article><div class="tag">{{h.number}}　 {{h.publn_date or '日期未知'}}</div><h2><a href="/patent/{{h.patent_id}}">{{h.title or '未提供标题'}}</a></h2><span class="muted">申请人　{{ h.names or '未提供' }}</span>　<a href="/patent/{{h.patent_id}}">查看申请详情</a></article>{% else %}<section>没有匹配记录，请调整检索条件。</section>{% endfor %}{% endblock %}

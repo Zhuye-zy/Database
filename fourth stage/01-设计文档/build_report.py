@@ -42,11 +42,17 @@ PROBLEM_MD = REPO / "fourth stage" / "90-问题记录-D.md"
 #   pk/fk/uq/chk    : pg_constraint contype IN ('p','f','u','c')
 #   复合唯一键       : pg_constraint contype='u' AND array_length(conkey,1) > 1
 #   notnull         : pg_attribute.attnotnull
-#   idx             : pg_index（43 主键索引 + 22 唯一索引 + 78 辅助索引 = 143）
-STATS = {
-    "tables": 43, "fields": 345, "pk": 43, "fk": 91, "uq": 22, "uq_multi": 18,
-    "chk": 12, "notnull": 154, "idx": 143, "idx_aux": 78,
-}
+#   idx             : pg_index（实际统计以目录查询结果为准）
+def load_stats():
+    base=TABLES_JSON.parent
+    def get(name):return json.loads((base/(name+'.json')).read_text(encoding='utf-8'))
+    keys,cols,idx=get('约束清单'),get('字段清单'),get('索引清单')
+    def count(kind):return sum(x["contype"]==kind for x in keys)
+    return dict(tables=len(get('逐表行数')),fields=len(cols),pk=count('p'),fk=count('f'),
+        uq=count('u'),uq_multi=sum(x["contype"]=="u" and "," in x["definition"] for x in keys),
+        chk=count('c'),notnull=sum(x["is_nullable"]=='NO' for x in cols),idx=len(idx),
+        idx_aux=len(idx)-count('p')-count('u'))
+STATS=load_stats()
 
 # 43 张业务表按 ER 六域归类（与第一阶段的域划分一致，表名之和必须等于 43）
 DOMAINS = [
@@ -76,115 +82,28 @@ DOMAINS = [
 
 # 测试脚本：结果文件 → 用例数与通过数从 JSON 实时统计，不手工填写
 TESTS = [
+    ("semantic_test.py","semantic_result.json","源字段、权项关系、触发器、权限和存储过程"),
     ("acceptance_failure_test.py", "acceptance_failure_result.json",
      "故障注入：缺 schema、空 schema、被引外键被绕过等，必须以非 0 退出码失败"),
     ("smoke_test.py", "smoke_result.json",
      "冒烟：43 张业务表逐表 SELECT，核对行数与样例行数"),
     ("fk_violation_test.py", "fk_result.json",
-     "外键违规：14 类违反外键的写入必须被数据库拒绝（SQLSTATE 23503）"),
+     "外键违规：13 项违反外键的写入必须被数据库拒绝（SQLSTATE 23503）"),
     ("complex_boundary_test.py", "complex_boundary_result.json",
      "复杂与边界：多表连接、专利族成员、空值、超长文本、特殊字符"),
     ("frontend_test.py", "frontend_result.json",
      "前端：首页 43 表、逐表页面、专利详情与错误路径（HTTP 503）"),
 ]
 
-ENV = [
-    ["操作系统 / 容器", "Linux（WSL2 发行版）+ Docker Engine；数据库以容器 patentdb 运行"],
-    ["数据库管理系统", "PostgreSQL 16（镜像 postgres:16，实例版本 16.15）"],
-    ["数据库对象", "业务 schema patentdb（43 表 / 345 字段）+ 审计 schema stage2_meta（3 表 1 视图）"],
-    ["Python 环境", "Python 3.10.13（仓库虚拟环境 .venv，报告与 PPT 生成即在此环境完成）"],
-    ["数据库驱动", "psycopg2-binary 2.9.10（third stage/01-前端应用/requirements.txt 固定；"
-                   "C 阶段在 Python 3.14 下需 ≥2.9.11）"],
-    ["导入与验收脚本", "second stage/02-数据导入 与 third stage/06-运行管理/verify_fresh.py"],
-    ["前端应用", "Flask 3.0.3（默认 127.0.0.1:5000，只读；数据库异常返回 HTTP 503）"],
-    ["分析与图表", "SQL 通过 docker exec psql 执行；图表用 matplotlib 生成（显式指定中文字体）"],
-    ["报告与 PPT", "python-docx 基于《报告模板.docx》生成；python-pptx 生成汇报 PPT"],
-    ["版本管理", "Git；.gitattributes 把基础 XML 标记为 -text，保留原始 CRLF 与 SHA256 指纹"],
-    ["数据来源", "官方 5 类样例数据集、17 个基础 XML（导入前记录 SHA256 快照）"],
-]
-
-DELIVER = [
-    ["第一阶段/", "需求分析、数据字典（43 表 345 字段）、6 张分域 E-R 图、方案设计初稿、问题记录与 AI 记录"],
-    ["second stage/", "43 表建表 SQL、审计迁移 SQL、导入脚本与批次入口、设计变更说明与阶段二审核报告"],
-    ["third stage/", "验收与测试脚本、Flask 前端、数据库交付（dump + 恢复说明）、验收结果 JSON 与截图"],
-    ["fourth stage/01-设计文档/", "课程报告（docx）与报告用 21 张插图"],
-    ["fourth stage/02-汇报PPT/", "汇报 PPT（PPTX）与讲稿"],
-    ["fourth stage/03-分析挖掘/", "5 个主题 21 条分析 SQL、结果 CSV/JSON、6 张统计图"],
-    ["fourth stage/04-流程图与框图/", "用例图、总体流程图、系统框图、导入流程图、验收流程图、关键表关系图"],
-    ["fourth stage/05-打包/", "提交说明与最终压缩包"],
-    ["README.md、run.sh", "仓库导航与一键运行入口（建库、导入、测试、前端、分析）"],
-]
-
-AI_RECORDS = [
-    ["第一阶段", "资料检索与字段语义梳理草稿、E-R 图与文档措辞检查、问题记录整理",
-     "逐条对照数据手册与样例 XML；图与结论由组员复核后定稿（第一阶段/92-AI使用记录.md）"],
-    ["第二阶段", "建表 SQL 与导入脚本草稿、异常处理与审计表结构建议",
-     "在空库重建并核对行数与约束清单；所有变更写入《数据库设计变更说明》并复跑验收"],
-    ["第三阶段", "测试用例补充、前端模板与错误处理建议、问题记录整理",
-     "在一次性容器复现全部测试，逐条确认 *_result.json；FAIL/SKIP 一律视为未通过"],
-    ["第四阶段", "分析 SQL 草稿、图表生成、报告与 PPT 排版辅助",
-     "SQL 结果与库内现场查询对照，图表数据来自导出的 CSV/JSON，数字全部由脚本注入报告"],
-]
-
-PROBLEMS = [
-    ["A（数据调研）", "专利数据服务试验系统无法访问，无法获取全量数据",
-     "以官方样例与数据手册为唯一事实来源，并在第一阶段/90-问题记录-A.md 中声明数据边界"],
-    ["A（概念设计）", "USPTO 批量 XML 不是合法 XML，直接解析报错",
-     "按逻辑根做逐段容错解析；统计 17 个 XML 的逻辑根与记录数后写入数据字典"],
-    ["A（概念设计）", "日期字段存在 YYYYMMDD 与 YYYYMM00 两种精度",
-     "采用「解析列 + 原文列」并存，精度不足时解析列为 NULL，绝不伪造具体日期"],
-    ["A（概念设计）", "3NF 审查发现分类号分量与最早优先权日为传递依赖",
-     "拆出 classification 维表；最早优先权日改为由 priority_claim 派生，不落冗余列"],
-    ["A（概念设计）", "教材到手后按教材定义重做 E-R 图与族建模",
-     "重画六域图、纠正来源页码与 DOCDB 族建模，形成问题 11、12 两轮修正记录"],
-    ["B（物理实现）", "country_office 的成员/组织等标志被统一填 N，制造了错误事实",
-     "改为可空，未查证的一律为 NULL；变更记录见《数据库设计变更说明》"],
-    ["B（物理实现）", "person ISA 子类的延迟触发器只校验新键",
-     "同时校验旧键与新键，避免子类主键被移动后遗留没有子类的 person 记录"],
-    ["B（物理实现）", "claim、claim_dependency、publication 缺少值域检查",
-     "补充正数编号、禁止自引用、非负计数等 12 个业务检查约束"],
-    ["B（物理实现）", "现有数据库只更新增量 SQL，缺少可复现的批次审计",
-     "新增 stage2_meta 三表与 active_publication 视图，导入批次、源文件与软删除可追溯"],
-    ["C（测试验收）", "Git 换行转换导致 17 个 XML 的 SHA256 与原快照不符",
-     ".gitattributes 将 XML 设为 -text 保留原始 CRLF，新 clone 严格 SHA 校验"],
-    ["C（测试验收）", "缺表、SKIP、FAIL 时脚本仍以退出码 0 结束，存在假通过风险",
-     "严格校验 schema、表集合、约束名与行数，任何未通过一律非 0 退出（6 条故障注入验证）"],
-    ["C（测试验收）", "SQL 报错被「无数据」掩盖，且错误语句污染同一事务",
-     "只读冒烟使用 autocommit，写测试使用 SAVEPOINT，报错即失败并记录原因"],
-    ["C（前端展示）", "详情页把 SQL 错误显示为「无」，并展示了软删除文献",
-     "错误返回 HTTP 503 并写日志；详情改为读取 active_publication，权利要求跟随活动文献"],
-    ["C（运行环境）", "psycopg2-binary 2.9.9 在 Python 3.14 无法安装；交付件缺恢复包",
-     "升级到 2.9.11；补充 PG16 dump 并在独立库恢复比对 46 张表（fresh_acceptance.json）"],
-    ["D（文档整合）", "报告模板只定义了五个一级标题的自动编号，二级标题会丢掉编号",
-     "保留模板 numId=5 的一级编号，二三级标题采用 1.1 / 1.1.1 手动编号并写入正文"],
-    ["D（文档整合）", "系统缺中文字体，图表中文显示为方框；Word 不能嵌入 SVG",
-     "图表显式指定中文字体族；SVG 先栅格化为 PNG 再插入 Word"],
-    ["D（分析挖掘）", "库内引用解析数为 0，无法做「被引热度」或技术演化分析",
-     "把分析口径改为引用方结构（类型、出度、被引国别与年代），并在 4.6.3 与 4.7 声明限制"],
-    ["D（分析挖掘）", "样例内年份与申请人高度集中，容易被误读为行业结论",
-     "所有结论限定在官方样例范围内，逐条标注适用范围并写入 4.7 局限性"],
-]
-
+ENV = DELIVER = AI_RECORDS = PROBLEMS = []
 TITLE = "数据库实践课程报告"
-TODAY = "2026 年 10 月 8 日"
+TODAY = "2026 年 12 月 19 日"
 H1_TITLES = ["报告摘要", "需求分析", "方案设计", "结果展示", "小组总结"]
 # 表1 的数据集顺序（与 dataset_id 一致，供 4.6.5 引用 d0/d1/d2/d3/d4）
 DATASET_ORDER = ["US_APP_PUB", "US_GRANT", "EP_FULLTEXT", "EP_DOCDB_ABS", "EP_LEGAL_STATUS"]
 DATASET_CN = {"EP_LEGAL_STATUS": "欧洲专利法律状态数据"}
-ROLE_TABLE = [
-    ["学号", "姓名", "角色", "任务分工"],
-    ["（请填写）", "（请填写）", "A 数据调研与概念设计",
-     "需求分析、数据字典（43 表 345 字段）、六域 E-R 图、方案设计初稿"],
-    ["（请填写）", "（请填写）", "B 表结构设计与导入",
-     "43 表建表 SQL、审计迁移、导入脚本与批次入口、设计变更说明"],
-    ["（请填写）", "（请填写）", "C 测试验证与前端",
-     "测试与验收脚本、Flask 前端、数据库 dump 与全新容器复现"],
-    ["（请填写）", "（请填写）", "D 文档整合与分析挖掘",
-     "本报告、汇报 PPT、5 个主题 21 条分析 SQL 与 6 张统计图、流程图/框图、打包"],
-]
+ROLE_TABLE = [['学号', '姓名', '角色', '任务分工'], ['3024244500', '郑烛鉴', 'A 数据调研与概念设计', '需求分析、数据字典（43 表 345 字段）、六域 E-R 图、方案设计初稿'], ['3024244503', '邹佳均', 'B 表结构设计与导入', '43 表建表 SQL、审计迁移、导入脚本与批次入口、设计变更说明'], ['3024244485', '孙宇乐', 'C 测试验证与前端', '测试与验收脚本、Flask 前端、数据库 dump 与全新容器复现'], ['3024206098', '谢子墨', 'D 文档整合与分析挖掘', '本报告、汇报 PPT、5 个主题 21 条分析 SQL 与 6 张统计图、流程图/框图、打包']]
 
-
-# --------------------------------------------------------------------------- 读取证据
 def load_table_rows():
     data = json.loads(TABLES_JSON.read_text(encoding="utf-8"))
     return {row["table"]: int(row["rows"]) for row in data}
@@ -231,6 +150,7 @@ def load_tests():
         data = json.loads((RESULT_DIR / result_file).read_text(encoding="utf-8"))
         cases = data.get("cases", [])
         passed = sum(1 for case in cases if case.get("status") == "PASS")
+        if not cases or passed!=len(cases) or data["status"]!="PASS":raise ValueError(result_file)
         rows.append([script, len(cases), passed, scope, result_file])
         total += len(cases)
     return rows, total
@@ -298,7 +218,7 @@ def build_ctx():
         "deliver": DELIVER,
         "ai": AI_RECORDS,
         "dump": dump_fingerprint(),
-        "problem_rows": count_problem_rows(PROBLEM_MD),
+        "problem_rows": count_problem_rows(PROBLEM_MD) if PROBLEM_MD.exists() else 0,
     }
 
 
@@ -358,13 +278,13 @@ def set_paragraph_text(paragraph, text):
 
 
 def fill_cover(doc):
-    """填写封面：小组序号 / 小组题目 / 日期（学号姓名保留占位由组员补全）。"""
+    """填写封面：小组序号 / 小组题目 / 日期（分工沿用原报告）。"""
     for paragraph in doc.paragraphs:
         text = paragraph.text.strip()
         if text.startswith("小组序号"):
-            set_paragraph_text(paragraph, "小组序号              （请填写）")
+            set_paragraph_text(paragraph, "小组序号          1")
         elif text.startswith("小组题目"):
-            set_paragraph_text(paragraph, "小组题目   题目 5：专利数据关系数据库设计与实践")
+            set_paragraph_text(paragraph, "小组题目   美欧专利关系数据库设计（题目5）")
         elif "年" in text and "月" in text and "日" in text and len(text) <= 12:
             set_paragraph_text(paragraph, TODAY)
 
@@ -462,6 +382,46 @@ def main() -> int:
     for element in placeholders:
         rl.drop(element)
 
+    from docx.shared import Cm
+    from docx.oxml import OxmlElement
+    for para in doc.paragraphs:
+        if is_h1(para) or (len(para.text)<52 and para.text[:1].isdigit() and "." in para.text[:4]) or para.text.startswith('表') or para._p.xpath('.//w:drawing'):
+            para.paragraph_format.keep_with_next=True
+    for para in doc.paragraphs:
+        if para.text.startswith("小组题目"):
+            para.paragraph_format.left_indent=Cm(0)
+            para.paragraph_format.first_line_indent=Cm(0)
+            para.alignment=1
+            for rr in para.runs:rr.font.size=rl.Pt(14)
+        if para.text.startswith("1.3　"):para.paragraph_format.page_break_before=True
+        if para.text.startswith("5.5　"):para.paragraph_format.page_break_before=True
+        if para.text.startswith("表"):para.paragraph_format.keep_with_next=True
+        if para.text.startswith(("for each logical","ALTER TABLE","python3 -m venv")):para.paragraph_format.keep_together=True
+        if para.text.startswith("小组按需求"):para.paragraph_format.keep_with_next=True
+    for i,table in enumerate(doc.tables):
+        for row in list(table.rows)[:-1]:
+            for cell in row.cells:
+                for para in cell.paragraphs:para.paragraph_format.keep_with_next=True
+        if i==0:
+            table.autofit=False
+            for j,w in enumerate([2.65,1.9,3.75,6.2]):
+                table.columns[j].width=Cm(w)
+                for row in table.rows:row.cells[j].width=Cm(w)
+        table.rows[0]._tr.get_or_add_trPr().append(OxmlElement("w:tblHeader"))
+        for row in table.rows:row._tr.get_or_add_trPr().append(OxmlElement('w:cantSplit'))
+    # Leave the cover unchanged. Page fields update when printed.
+    from docx.oxml.ns import qn
+    if len(doc.sections)>1:
+        sec=doc.sections[-1]
+        sec.footer.is_linked_to_previous=False
+        f=sec.footer.paragraphs[0]
+        f.clear()
+        f.alignment=1
+        r=f.add_run("数据库实践　·　美欧专利关系数据库　　　　")
+        r.font.size=rl.Pt(9)
+        number=OxmlElement("w:fldSimple")
+        number.set(qn("w:instr"),"PAGE")
+        f._p.append(number)
     doc.save(str(OUT))
     ok = self_check(OUT, ctx, blocks, cover_images=cover_images)
     print(f"[输出] {OUT.relative_to(REPO)}")
@@ -470,5 +430,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-
-

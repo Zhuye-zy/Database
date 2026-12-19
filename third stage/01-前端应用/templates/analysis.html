@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}文献统计与原文核对{% endblock %}
+{% block content %}
+<div class="tag">活动文献　/　实时查询</div>
+<h1>权项与引用统计</h1>
+<div class="metrics">
+{% for name,field in [('篇文献',none),('行权项原文及译文','translations'),('组文献内项号','claims'),('条专利引用','patents'),('条非专利引用','others')] %}
+<span><b>{{rows|sum(attribute=field) if field else rows|length}}</b> {{name}}</span>{% endfor %}
+</div>
+<p class="links"><a href="/analysis" {% if key=='citations' %}class="key"{% endif %}>按发出引用排序</a><a href="/analysis?sort=claims" {% if key=='claims' %}class="key"{% endif %}>按去重权项排序</a></p>
+<p>同篇文献的相同项号只计一次。引用按发出次数统计。点击文献号查看申请详情与原文。</p>
+<div class="scroll stats"><table><thead><tr>{% for h in ['文献号','公布日期','权项行数','去重项数','专利引用','非专利引用','发出引用合计'] %}<th>{{h}}</th>{% endfor %}</tr></thead>
+<tbody>{% set peak=rows|map(attribute='citations')|max|default(0) %}
+{% for r in rows %}<tr><td><a href="/patent/{{r.patent_id}}">{{r.number}}</a></td><td>{{r.publn_date or '未提供'}}</td>
+<td>{{r.translations}}</td><td>{{r.claims}}</td><td>{{r.patents}}</td><td>{{r.others}}</td>
+<td><b>{{r.citations}}</b><meter min="0" max="{{peak or 1}}" value="{{r.citations}}" aria-label="引用合计"></meter></td></tr>{% endfor %}</tbody></table></div>
+<p class="muted">仅统计当前活动文献。0 表示本库未记录对应内容。离线分析文件保留固定样例的完整快照。</p>
+{% endblock %}

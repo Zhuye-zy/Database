@@ -6,6 +6,7 @@ from collections import defaultdict
 from pathlib import Path
 import xml.etree.ElementTree as ET
 from import_support import logical_roots
+from semantics import grant, first_grant, classify
 
 HERE = Path(__file__).resolve().parent
 STAGE = HERE.parent
@@ -205,17 +206,17 @@ def prepare_sources(samples, accept_document=None):
     for c in sorted(countries): add("country_office",["ctry_code","st3_name","organisation_flag","is_epo_member","is_eu_member","discontinued"],[c,c,None,None,None,None])
     lang_names={"EN":"English","DE":"German","FR":"French","ES":"Spanish","IT":"Italian","ZH":"Chinese","JA":"Japanese"}
     for l in sorted(languages): add("language",["lang_code","name_en"],[l,lang_names.get(l,l)])
-    for office,kind in sorted(kinds): add("kind_code",["office_code","kind_code","kind_description_en","kind_description_cn","is_grant"],[office,kind,"Sample publication kind "+kind,"样例文献种类 "+kind,"Y" if kind.startswith(("B","S")) else "N"])
+    for office,kind in sorted(kinds): add("kind_code",["office_code","kind_code","kind_description_en","kind_description_cn","is_grant"],[office,kind,"Sample publication kind "+kind,"样例文献种类 "+kind,grant(office,kind)])
     for t in sorted(app_types): add("application_type",["appl_type_code","appl_type_name_en","appl_type_name_cn"],[t,t.title(),t])
     for s in sorted(schemes): add("classification_scheme",["scheme_code","scheme_name_en","scheme_name_cn","is_hierarchical"],[s,s,s,"Y"])
 
     # Base application/publication rows.
     for key,d in patent_meta.items():
         add("patent",["patent_id","dataset_id","appln_auth","appln_nr","appln_kind","appln_nr_original","appl_type_code","appln_filing_date","appln_filing_date_raw","appln_lang","int_phase","reg_phase","nat_phase","us_application_series_code"],
-            [app_id[key],d["dataset_id"],key[0],key[1],key[2],key[1],d["app_type"],d["app_date"],d["app_raw"],d["lang"],"N","N","N",clean(text(d["bib"],"us-application-series-code"),5)])
+            [app_id[key],d["dataset_id"],key[0],key[1],key[2],key[1],d["app_type"],d["app_date"],d["app_raw"],d["lang"],None,None,"Y" if text(d["bib"],"us-371c124-date") else None,clean(text(d["bib"],"us-application-series-code"),5)])
     for key,d in sorted({d["pubkey"]:d for d in parsed}.items()):
         add("publication",["publication_id","patent_id","dataset_id","publn_auth","publn_nr","publn_kind","publn_date","publn_date_raw","publn_lg","publn_first_grant","number_of_claims","number_of_figures"],
-            [pub_id[key],app_id[d["appkey"]],d["dataset_id"],key[0],key[1],key[2],d["pub_date"],d["pub_raw"],d["lang"],"Y" if key[2].startswith(("B","S")) else "N",integer(text(d["bib"],"number-of-claims")),integer(text(first(d["root"],"figures"),"number-of-figures"))])
+            [pub_id[key],app_id[d["appkey"]],d["dataset_id"],key[0],key[1],key[2],d["pub_date"],d["pub_raw"],d["lang"],first_grant(key),integer(text(d["bib"],"number-of-claims")),integer(text(first(d["root"],"figures"),"number-of-figures"))])
 
     # Titles, abstracts, claims, descriptions and drawings.
     title_id=abstract_id=section_id=drawing_id=claim_id=1
@@ -238,27 +239,31 @@ def prepare_sources(samples, accept_document=None):
                         seq+=1; add("description_section",["section_id","publication_id","section_seq","section_level","heading","section_text"],[section_id,pid,seq,1,heading,tx]); section_id+=1
         for claimsroot in allnodes(root,"claims"):
             cl=lang(attr(claimsroot,"lang",d["lang"]))
-            for seq,node in enumerate(children(claimsroot,"claim"),1):
+            nodes=children(claimsroot,"claim")
+            numbers=[integer(attr(x,"num"),i) for i,x in enumerate(nodes,1)]
+            if len(set(numbers))!=len(numbers):
+                raise ValueError(f"Duplicate claim numbers {pk}/{cl}")
+            numbered={attr(x,"id"):no for no,x in zip(numbers,nodes) if attr(x,"id")}
+            for seq,(num,node) in enumerate(zip(numbers,nodes),1):
                 tx=clean(val(node))
                 if not tx: continue
-                num=integer(attr(node,"num")) or integer(tx) or seq
                 xid=attr(node,"id")
                 this_id=claim_id; claim_id+=1
-                claim_lookup[(pk,cl,xid)]=this_id if xid else this_id
-                typ="D" if allnodes(node,"claim-ref") else "I"
+                claim_lookup[(pk,cl,num)]=this_id
+                xml_refs=list(dict((numbered.get(attr(x,"idref")),val(x)) for x in allnodes(node,"claim-ref")).items())
+                typ,edges=classify(pk,cl,num,tx,set(numbers),xml_refs)
                 add("claim",["claim_id","publication_id","lang_code","claim_number","claim_seq","claim_type","claim_text","xml_claim_id"],[this_id,pid,cl,num,seq,typ,tx,xid])
-                for ref in allnodes(node,"claim-ref"):
-                    rid=attr(ref,"idref")
-                    if rid: claim_pending.append((this_id,pk,cl,rid,val(ref)))
+                for rid,origin,raw in edges:
+                    claim_pending.append((this_id,pk,cl,rid,origin,raw))
         figs=allnodes(first(root,"drawings") or root,"figure")
         for seq,fig in enumerate(figs,1):
             image=first(fig,"img")
             if image is None: image=fig
             add("drawing",["drawing_id","publication_id","figure_seq","figure_id","image_file","alt_text"],[drawing_id,pid,seq,attr(fig,"id"),attr(image,"file",attr(image,"id")),clean(attr(image,"alt"),200)]); drawing_id+=1
-    for dependent,pk,cl,rid,reftext in claim_pending:
+    for dependent,pk,cl,rid,origin,reftext in claim_pending:
         parent=claim_lookup.get((pk,cl,rid))
         if parent and parent!=dependent:
-            add("claim_dependency",["dependent_claim_id","parent_claim_id","dependency_type","ref_text"],[dependent,parent,"claim-ref",clean(reftext,200)])
+            add("claim_dependency",["dependent_claim_id","parent_claim_id","dependency_type","ref_text"],[dependent,parent,origin,clean(reftext,200)])
 
     # People and role links across US, EP and DOCDB structures.
     people_by_key={}; person_role_pending=[]
@@ -284,10 +289,11 @@ def prepare_sources(samples, accept_document=None):
             ab=first(node,"addressbook") or node
             org=text(ab,"orgname")
             firstn=text(ab,"first-name"); lastn=text(ab,"last-name")
-            if not firstn and not lastn: lastn=text(ab,"snm")
+            structured = bool(firstn or lastn)
+            if not structured: lastn=text(ab,"snm")
             nm=org or " ".join(x for x in (firstn,lastn) if x) or text(ab,"name")
             if not nm: continue
-            ptype="L" if org else "N"; pkey=(ptype," ".join(nm.split()).casefold())
+            ptype="L" if org else ("N" if structured or table=="patent_inventor" else "U"); pkey=(ptype," ".join(nm.split()).casefold())
             address=first(ab,"address") or first(ab,"adr")
             p=people_by_key.setdefault(pkey,{"name":clean(nm,500),"type":ptype,"dataset_id":d["dataset_id"],"org":clean(org,500),"first":clean(firstn,200),"last":clean(lastn,200),"city":clean(text(address,"city"),200),"country":clean(text(address,"country") or text(address,"ctry"),2)})
             seqs[table]+=1
@@ -298,7 +304,7 @@ def prepare_sources(samples, accept_document=None):
         pid=person_ids[key]
         add("person",["person_id","person_name","person_name_orig","person_type","city","ctry_code","source_dataset_id"],[pid,p["name"],p["name"],p["type"],p["city"],p["country"].upper() if p["country"] else None,p["dataset_id"]])
         if p["type"]=="N": add("natural_person",["person_id","last_name","first_name"],[pid,p["last"],p["first"]])
-        else: add("organization",["person_id","org_name"],[pid,p["org"]])
+        elif p["type"]=="L": add("organization",["person_id","org_name"],[pid,p["org"]])
     role_seqs=defaultdict(int)
     for table,appkey,pkey,seq,examtype,node in person_role_pending:
         patent=app_id[appkey]; person=person_ids[pkey]

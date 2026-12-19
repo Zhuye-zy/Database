@@ -35,7 +35,7 @@ SQL_DIR = HERE / "sql"
 RESULT_DIR = HERE / "结果"
 CHART_DIR = HERE / "图表"
 SCHEMA = os.environ.get("DB_SCHEMA", "patentdb")
-CONTAINER = os.environ.get("PATENTDB_CONTAINER", "patentdb")
+CONTAINER = os.environ.get("PATENTDB_CONTAINER", os.environ.get("PATENT_CONTAINER","patentdb"))
 DB_NAME = os.environ.get("PGDATABASE", "patentdb")
 DB_USER = os.environ.get("PGUSER", "postgres")
 
@@ -116,7 +116,7 @@ def main() -> int:
     RESULT_DIR.mkdir(parents=True, exist_ok=True)
     CHART_DIR.mkdir(parents=True, exist_ok=True)
 
-    use_docker = docker_available()
+    use_docker = not os.environ.get("PGPASSWORD") and docker_available()
     driver = "docker exec psql (COPY TO STDOUT)" if use_docker else "psycopg2 (PG* 环境变量)"
     print(f"[信息] 连接方式：{driver}")
     if not use_docker and not os.environ.get("PGPASSWORD"):

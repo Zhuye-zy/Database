@@ -5,11 +5,11 @@
 <p>此页展示物理表原始数据（含供追溯保留的记录）；专利详情仅展示活动公布文献。</p>
 <p><a href="{{ url_for('index') }}">&larr; 返回首页</a></p>
 
-<table>
+<div class="scroll"><table>
   <thead>
     <tr>
       {% for c in cols %}
-        <th>{{ c.column_name }}</th>
+        <th><a href="?order_by={{c.column_name}}&amp;order_dir={{'DESC' if order_by==c.column_name and order_dir=='ASC' else 'ASC'}}">{{c.column_name}} {{('↑' if order_dir=='ASC' else '↓') if order_by==c.column_name else ''}}</a></th>
       {% endfor %}
     </tr>
   </thead>
@@ -22,7 +22,7 @@
     </tr>
     {% endfor %}
   </tbody>
-</table>
+</table></div>
 
 <div class="pager">
   {% if page > 1 %}

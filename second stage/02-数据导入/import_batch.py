@@ -178,14 +178,15 @@ def main():
        JOIN patentdb.keyword k ON k.keyword_text=lower(tok) AND k.lang_code=t.lang_code
        WHERE p.patent_id=pk.patent_id AND k.keyword_id=pk.keyword_id AND t.lang_code='EN' AND length(tok)>=5);""")
     # Keep soft-delete records even for publications not present locally. CV/DV never fabricate a patent.
-    operations=sorted(docs,key=lambda r:0 if r["raw_operation"]=="D" else 1)
+    operations=sorted(docs,key=lambda r:(r.get("_date") or "",r["raw_operation"]=="D"))
     for rec in operations:
         if rec["disposition"] not in ("NORMALIZED","SOFT_DELETED"):continue
         key=rec["_key"];node=rec["_node"]
-        parts.append("INSERT INTO stage2_meta.publication_state(publn_auth,publn_nr,publn_kind,source_doc_id,last_exchange_date,is_deleted,last_operation,last_batch_id) VALUES("+",".join(q(x) for x in [*key,node.get("doc-id"),rec["_date"],rec["raw_operation"]=="D",rec["raw_operation"],bid])+") ON CONFLICT(publn_auth,publn_nr,publn_kind) DO UPDATE SET source_doc_id=EXCLUDED.source_doc_id,last_exchange_date=EXCLUDED.last_exchange_date,is_deleted=EXCLUDED.is_deleted,last_operation=EXCLUDED.last_operation,last_batch_id=EXCLUDED.last_batch_id;")
+        parts.append("INSERT INTO stage2_meta.publication_state(publn_auth,publn_nr,publn_kind,source_doc_id,last_exchange_date,is_deleted,last_operation,last_batch_id) VALUES("+",".join(q(x) for x in [*key,node.get("doc-id"),rec["_date"],rec["raw_operation"]=="D",rec["raw_operation"],bid])+") ON CONFLICT(publn_auth,publn_nr,publn_kind) DO UPDATE SET source_doc_id=EXCLUDED.source_doc_id,last_exchange_date=EXCLUDED.last_exchange_date,is_deleted=EXCLUDED.is_deleted,last_operation=EXCLUDED.last_operation,last_batch_id=EXCLUDED.last_batch_id WHERE stage2_meta.publication_state.last_exchange_date IS NULL OR EXCLUDED.last_exchange_date >= stage2_meta.publication_state.last_exchange_date;")
     for table,ident in identity.items():
         parts.append("SELECT setval(pg_get_serial_sequence('patentdb."+table+"','"+ident+"'),greatest(coalesce((SELECT max("+ident+") FROM patentdb."+table+"),1),1),EXISTS(SELECT 1 FROM patentdb."+table+"));")
     summary={"batch_id":bid,"documents":len(docs),"normal_documents":len(ns["parsed"]),"operations":dict(__import__("collections").Counter(r["raw_operation"] for r in docs)),"prepared_rows":sum(len(v) for v in ns["tables"].values())}
+    parts.append("CALL patentdb.resolve_citations();")
     # Business mutation and its successful source journal commit atomically.
     parts.extend(journal("SUCCEEDED",summary,execute=False)[1:-1])
     parts.append("COMMIT;")

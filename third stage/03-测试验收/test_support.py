@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent
 SCHEMA = os.environ.get("DB_SCHEMA", "patentdb")
 BASELINE = {r["table"]: r["rows"] for r in json.loads(
-    (REPO / "second stage/07-验收结果/现有数据库/逐表行数.json").read_text())}
+    (ROOT / "04-报告与基线/固定样例.json").read_text())}
 
 def connect(readonly=False):
     conn = psycopg2.connect(host=os.environ.get("PGHOST", "127.0.0.1"),

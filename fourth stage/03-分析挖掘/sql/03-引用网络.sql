@@ -3,7 +3,7 @@
 --         + patentdb.non_patent_citation（非专利文献 1:1 扩展）
 -- 口径说明（沿用 C 角色交接要求，避免把"发出引用"说成"被引用热度"）：
 --   1) citation_type：P = 专利文献引用，N = 非专利文献引用；两类必须分开统计；
---   2) 被引专列可能不在本地库：cited_patent_id 为空但保留 cited_country/doc_number/doc_kind/date_raw；
+--   2) 被引文献可能不在本地库：cited_patent_id 为空但保留 cited_country/doc_number/doc_kind/date_raw；
 --      因此"库内被引用热度"在本样例中为 0，本文件给出的是**引用方（出度）**结构与**被引文献的来源分布**；
 --   3) 日期列 cited_doc_date_raw 为原文（YYYYMMDD 或 YYYYMM00 月精度），年代统计用前 4 位字符。
 
@@ -24,9 +24,11 @@ SELECT pc.citing_patent_id                             AS "引用方专利ID",
        count(*) FILTER (WHERE pc.citation_type = 'P')  AS "专利引用",
        count(*) FILTER (WHERE pc.citation_type = 'N')  AS "非专利引用",
        count(*)                                        AS "合计",
-       count(*) FILTER (WHERE pc.cited_patent_id IS NOT NULL) AS "库内可解析"
+       count(*) FILTER (WHERE pc.cited_patent_id IS NOT NULL) AS "库内可解析",
+       string_agg(DISTINCT p.publn_auth||p.publn_nr||p.publn_kind, ', ' ORDER BY p.publn_auth||p.publn_nr||p.publn_kind) AS "引用文献号"
 FROM patentdb.patent_citation pc
 JOIN patentdb.patent pa ON pa.patent_id = pc.citing_patent_id
+JOIN patentdb.publication p ON p.publication_id=pc.citing_publication_id
 GROUP BY pc.citing_patent_id, pa.appln_auth, pa.appln_nr
 ORDER BY count(*) DESC, pc.citing_patent_id
 LIMIT 10;

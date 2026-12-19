@@ -1,70 +1,14 @@
-{% extends "base.html" %}
-{% block title %}专利详情 {{ pid }}{% endblock %}
-{% block content %}
-<h1>专利详情：patent_id = {{ pid }}</h1>
-<p><a href="{{ url_for('index') }}">&larr; 返回首页</a></p>
-
-<h2>专利主表（patent）</h2>
-<table>
-  {% for k, v in patent.items() %}
-    <tr><th>{{ k }}</th><td>{{ v if v is not none else '' }}</td></tr>
-  {% endfor %}
-</table>
-
-<h2>公布文献（publication）</h2>
-{% if pubs %}
-  {% for pub in pubs %}
-    <table>
-      {% for k, v in pub.items() %}
-        <tr><th>{{ k }}</th><td>{{ v if v is not none else '' }}</td></tr>
-      {% endfor %}
-    </table>
-    <hr>
-  {% endfor %}
-{% else %}<p>无</p>{% endif %}
-
-<h2>申请人</h2>
-{% if applicants %}
-  <ul>{% for a in applicants %}<li>{{ a }}</li>{% endfor %}</ul>
-{% else %}<p>无</p>{% endif %}
-
-<h2>发明人</h2>
-{% if inventors %}
-  <ul>{% for i in inventors %}<li>{{ i }}</li>{% endfor %}</ul>
-{% else %}<p>无</p>{% endif %}
-
-<h2>分类号</h2>
-{% if classifications %}
-  <table>
-    <tr>{% for k in classifications[0].keys() %}<th>{{ k }}</th>{% endfor %}</tr>
-    {% for c in classifications %}
-      <tr>{% for k in c.keys() %}<td>{{ c[k] if c[k] is not none else '' }}</td>{% endfor %}</tr>
-    {% endfor %}
-  </table>
-{% else %}<p>无</p>{% endif %}
-
-<h2>引用关系</h2>
-{% if citations %}
-  <table>
-    <tr>{% for k in citations[0].keys() %}<th>{{ k }}</th>{% endfor %}</tr>
-    {% for c in citations %}
-      <tr>{% for k in c.keys() %}<td>{{ c[k] if c[k] is not none else '' }}</td>{% endfor %}</tr>
-    {% endfor %}
-  </table>
-{% else %}<p>无</p>{% endif %}
-
-<h2>权利要求（claim）</h2>
-{% if claims %}
-  {% for c in claims %}<pre>{{ c }}</pre>{% endfor %}
-{% else %}<p>无</p>{% endif %}
-
-<h2>法律状态（legal_status_event）</h2>
-{% if legal %}
-  <table>
-    <tr>{% for k in legal[0].keys() %}<th>{{ k }}</th>{% endfor %}</tr>
-    {% for c in legal %}
-      <tr>{% for k in c.keys() %}<td>{{ c[k] if c[k] is not none else '' }}</td>{% endfor %}</tr>
-    {% endfor %}
-  </table>
-{% else %}<p>无</p>{% endif %}
+{% extends "base.html" %}{% block content %}<div class="tag">申请详情　 /　 {{patent.appln_auth}}{{patent.appln_nr}}</div>
+<h1>{{pubs[0].title[0].body if pubs and pubs[0].title else patent.appln_nr}}</h1>
+<p>申请日　{{patent.appln_filing_date or '未提供'}}　　申请人　{% for a in applicants %}{{a.person_name}}（{{{'L':'机构','N':'自然人','U':'类型待核实'}[a.person_type]}}）{% else %}未提供{% endfor %}</p>
+<div class="metrics">{% for label,items in [('活动文献',pubs),('权项译文与原文',claims),('引用记录',citations),('法律事件',legal)] %}<span><b>{{items|length}}</b> {{label}}</span>{% endfor %}</div>
+<p class="muted">发明人　{{ inventors|map(attribute='person_name')|join('、') or '未提供' }}</p>
+<p class="links">{% for k in classifications %}<a href="/search?code={{k.symbol|urlencode}}">{{k.scheme_code}} {{k.symbol}}</a>{% endfor %}</p>
+{% for v in pubs %}<section><h2>{{v.publn_auth}}{{v.publn_nr}}{{v.publn_kind}}　<small>公布日 {{v.publn_date}}</small></h2>
+{% for t in v.title %}<h3><span>{{t.lang_code}}</span>{{t.body}}</h3>{% endfor %}
+{% for a in v.abstract %}<details open><summary>{{a.lang_code}} 摘要</summary><p>{{a.body}}</p></details>{% endfor %}
+{% for lang,items in claims|selectattr('publication_id','equalto',v.publication_id)|groupby('lang_code') %}<details {{'open' if lang=='EN' else ''}}><summary>{{lang}} 权利要求（{{items|length}} 条）</summary>
+{% for x in items %}<details><summary>第 {{x.claim_number}} 项　<span class="key">{{{'I':'独立','D':'从属','U':'待核实'}[x.claim_type]}}</span>{% if x.parents %}　引用第 {{x.parents|join('、')}} 项{% endif %}</summary><p>{{x.claim_text}}</p></details>{% endfor %}</details>{% endfor %}
+</section>{% else %}<section>没有活动文献。</section>{% endfor %}
+{% for name,rows in [('引用明细',citations),('法律事件',legal),('申请字段',[patent])] %}{% if rows %}<details><summary>{{name}}（{{rows|length}}）</summary><div class="scroll"><table><tr>{% for k in rows[0] %}<th>{{k}}</th>{% endfor %}</tr>{% for r in rows %}<tr>{% for x in r.values() %}<td>{{x if x is not none else ''}}</td>{% endfor %}</tr>{% endfor %}</table></div></details>{% endif %}{% endfor %}
 {% endblock %}

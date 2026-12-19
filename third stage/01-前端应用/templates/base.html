@@ -1,34 +1,10 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-<meta charset="utf-8">
-<title>{% block title %}专利数据库{% endblock %}</title>
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{% block title %}专利文献库{% endblock %}</title>
 <style>
-  body { font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
-         margin:0; background:#f5f6f8; color:#222; }
-  header { background:#1f3b73; color:#fff; padding:12px 24px; }
-  header a { color:#fff; text-decoration:none; margin-right:16px; }
-  main { padding: 24px; max-width: 1200px; margin: 0 auto; }
-  table { border-collapse: collapse; width: 100%; background:#fff; }
-  th, td { border:1px solid #ddd; padding:6px 10px; font-size:13px;
-           text-align:left; vertical-align:top; }
-  th { background:#eef2f8; }
-  tr:nth-child(even) td { background:#fafbfd; }
-  .pager { margin-top:12px; }
-  .pager a { margin-right:8px; }
-  .badge { display:inline-block; padding:2px 8px; background:#e6f0ff;
-           border-radius:10px; font-size:12px; }
-  h2 { margin-top: 28px; }
-  pre { background:#f0f2f5; padding:8px; border-radius:4px; overflow:auto; }
+*{box-sizing:border-box}body{margin:0;background:#f3f6f9;color:#172f47;font:15px/1.65 "Microsoft YaHei",sans-serif}header{background:#102b46;color:white}nav,main{width:min(1150px,93%);margin:auto}nav{display:flex;align-items:center;gap:28px;min-height:72px;flex-wrap:wrap}nav b{font-size:21px;letter-spacing:1px}nav a{color:#e2efff}nav small{margin-left:auto;color:#a4c7de}main{padding:32px 0 80px}a{color:#06689a;text-decoration:none}a:hover{text-decoration:underline}h1,h2,h3{line-height:1.4}h1{font-size:30px;margin:0 0 10px}h2{font-size:19px;margin:32px 0 12px}p{margin:7px 0 15px}small,.muted{color:#526a80}section,.scroll,form,article{background:white;border:1px solid #dbe4ed;border-radius:9px}article,section,form{padding:20px 24px;margin:14px 0}article h2,section h2{margin-top:0}.scroll{overflow:auto;max-height:66vh}table{border-collapse:collapse;width:100%;text-align:left}td,th{padding:11px 15px;border-bottom:1px solid #e5ebf0;vertical-align:top;max-width:610px;min-width:74px}th{position:sticky;top:0;background:#e4eef5;color:#34516c;white-space:nowrap;font-size:14px}tr:hover td{background:#f0f8fb}td{overflow-wrap:anywhere}td:first-child{white-space:nowrap}form{display:grid;grid-template-columns:2fr 1.35fr 1fr 1fr auto;gap:14px;align-items:end}label{font-weight:bold;font-size:14px}input,button{display:block;height:42px;font:inherit;border:1px solid #bfd0dd;border-radius:5px;padding:0 12px;margin-top:5px;width:100%;min-width:0}button{cursor:pointer;background:#056858;color:white;border:none;font-weight:bold;padding:0 24px}button:hover{background:#095748}.badge,.key{color:#067460;font-weight:bold}.badge{font-size:16px}.pager{margin:14px 0}summary{cursor:pointer;font-weight:bold;padding:10px 0}details{border-bottom:1px solid #dfe7ee}details p{white-space:pre-wrap;overflow-wrap:anywhere}.tag{letter-spacing:1px;font-weight:bold;color:#087768;font-size:14px;margin-bottom:10px}.links{display:flex;gap:14px;flex-wrap:wrap}.metrics{display:flex;flex-wrap:wrap;gap:26px;align-items:baseline}.metrics b{font-size:23px;color:#086d64}.compact td{max-width:470px}footer{padding:28px 0;color:#576c7f}section p{max-width:92ch}section h3{font-size:17px}section h3 span{color:#067460;margin-right:14px}
+@media(max-width:760px){nav{gap:12px;padding:12px 0}nav small{display:none}form{grid-template-columns:1fr 1fr}label:first-child,button{grid-column:1/-1}h1{font-size:24px}td,th{padding:10px}article,section,form{padding:14px}.metrics{gap:12px}}
+meter{width:100px;accent-color:#117264;vertical-align:middle;margin-left:10px}
+.stats td:not(:first-child),.stats th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+.stats td:last-child{white-space:nowrap}.stats{max-height:60vh}
 </style>
-</head>
-<body>
-<header>
-  <a href="{{ url_for('index') }}">首页</a>
-  <span>专利数据库 · 第三阶段 C 角色</span>
-</header>
-<main>
-{% block content %}{% endblock %}
-</main>
-</body>
-</html>
+<header><nav><b>专利文献库</b><a href="/">数据表</a><a href="/search">文献检索</a><a href="/analysis">文献统计</a><small>美国与欧洲官方样例　/　只读浏览</small></nav></header>
+<main>{% block content %}{% endblock %}<footer>天津大学《数据库实践》　第 1 组　　数据仅用于课程研究，法律事件记录不代表当前权利状态。</footer></main></html>
