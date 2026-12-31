@@ -42,6 +42,7 @@ def main():
             except subprocess.CalledProcessError:time.sleep(1)
         else:raise TimeoutError('PostgreSQL startup timeout')
         execute('pg_restore','--no-owner','--no-acl','--exit-on-error','-U','postgres','-d','patentdb',input=dump.read_bytes())
+        sql((B/'01-数据库结构/06-relations.sql').read_text(encoding='utf8'))
         sql((B/'06-运行管理/roles.sql').read_text(encoding='utf8'))
         sql("CREATE ROLE course_web LOGIN PASSWORD '"+user_secret+"' IN ROLE course_patent_reader;")
         port=run('docker','port',name,'5432/tcp').decode().strip().rsplit(':',1)[1]
@@ -51,6 +52,8 @@ def main():
             subprocess.run([sys.executable,'-B',str(script),*flags],env=env,check=True)
         if args.audit:dispatch(B/'03-测试验收/verify_data.py')
         if args.check:
+            sql((T/'er_regression.sql').read_text(encoding='utf8'))
+            print('PASS: ER regression (rolled back)')
             dispatch(T/'run_all.py')
             dispatch(T/'semantic_test.py')
             dispatch(T/'defense_test.py')

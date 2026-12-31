@@ -1,0 +1,185 @@
+BEGIN
+SET
+LOCK TABLE
+DO
+CREATE FUNCTION
+NOTICE:  trigger "section_order" for relation "description_section" does not exist, skipping
+DROP TRIGGER
+CREATE TRIGGER
+CREATE FUNCTION
+DROP TRIGGER
+NOTICE:  trigger "npl_owner" for relation "patent_citation" does not exist, skipping
+CREATE TRIGGER
+NOTICE:  trigger "npl_detail" for relation "non_patent_citation" does not exist, skipping
+DROP TRIGGER
+CREATE TRIGGER
+COMMIT
+BEGIN
+SET
+LOCK TABLE
+DO
+CREATE FUNCTION
+DROP TRIGGER
+CREATE TRIGGER
+CREATE FUNCTION
+DROP TRIGGER
+CREATE TRIGGER
+DROP TRIGGER
+CREATE TRIGGER
+COMMIT
+Output format is unaligned.
+BEGIN
+SET
+version
+PostgreSQL 16.15 (Debian 16.15-1.pgdg13+2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+tables
+43
+patent_id|publication_id|texts
+9|18|33
+16|9|15
+texts|groups|language_keys
+184|136|184
+sections|linked
+538|0
+priority_rows|local_targets
+3|0
+related_rows|local_targets
+11|0
+applicant_type|person_type|count
+|N|7
+|U|4
+|L|7
+assignments|triples
+71|59
+events|codes
+10|5
+joined|texts|cites
+22770|33|690
+rows_after_join|conflicts
+805|0
+type_disagreements
+0
+reduced_pairs
+18
+empty_applicant_type
+18
+neg_count
+297
+inconsistent_npl
+0
+raw_cat|pairs
+789|789
+existing_documents_with_no_claims
+5
+pub_orphans
+0
+class_conflicts
+12
+patent_id|scheme_code|symbol|sources
+1|IPC|A01D34/00|classification-ipcr,EP_IPCR
+1|IPC|H01R13/24|classification-ipcr,EP_IPCR
+mismatch
+0
+contype|count
+c|16
+f|93
+p|43
+t|8
+u|24
+user_triggers
+8
+indexes
+147
+relname|string_agg
+abstract|UNIQUE (publication_id, lang_code) / PRIMARY KEY (abstract_id) / FOREIGN KEY (lang_code) REFERENCES language(lang_code) / FOREIGN KEY (publication_id) REFERENCES publication(publication_id) ON DELETE CASCADE
+application_type|PRIMARY KEY (appl_type_code)
+citation_category|PRIMARY KEY (category_code)
+claim|UNIQUE (publication_id, lang_code, claim_number) / PRIMARY KEY (claim_id) / FOREIGN KEY (lang_code) REFERENCES language(lang_code) / FOREIGN KEY (publication_id) REFERENCES publication(publication_id) ON DELETE CASCADE / CHECK (((claim_number > 0) AND (claim_seq > 0))) / CHECK ((claim_type = ANY (ARRAY['I'::bpchar, 'D'::bpchar, 'U'::bpchar])))
+claim_dependency|PRIMARY KEY (dependent_claim_id, parent_claim_id) / FOREIGN KEY (dependent_claim_id) REFERENCES claim(claim_id) ON DELETE CASCADE / FOREIGN KEY (parent_claim_id) REFERENCES claim(claim_id) ON DELETE CASCADE / CHECK ((dependent_claim_id <> parent_claim_id))
+classification|PRIMARY KEY (scheme_code, symbol) / FOREIGN KEY (scheme_code) REFERENCES classification_scheme(scheme_code)
+classification_scheme|PRIMARY KEY (scheme_code) / FOREIGN KEY (authority) REFERENCES country_office(ctry_code)
+country_office|UNIQUE (iso_alpha3) / PRIMARY KEY (ctry_code)
+dataset|UNIQUE (dataset_code) / PRIMARY KEY (dataset_id) / FOREIGN KEY (office_code) REFERENCES country_office(ctry_code)
+description_section|UNIQUE (publication_id, section_seq) / UNIQUE (publication_id, section_id) / PRIMARY KEY (section_id) / FOREIGN KEY (publication_id) REFERENCES publication(publication_id) ON DELETE CASCADE / FOREIGN KEY (publication_id, parent_section_id) REFERENCES description_section(publication_id, section_id) / CHECK ((section_id <> parent_section_id))
+designated_state|PRIMARY KEY (patent_id, state_code, designation_type) / FOREIGN KEY (patent_id) REFERENCES patent(patent_id) ON DELETE CASCADE / FOREIGN KEY (state_code) REFERENCES country_office(ctry_code)
+drawing|UNIQUE (publication_id, figure_seq) / PRIMARY KEY (drawing_id) / FOREIGN KEY (publication_id) REFERENCES publication(publication_id) ON DELETE CASCADE
+family_abstract|UNIQUE (family_id, abstract_seq) / PRIMARY KEY (family_abstract_id) / FOREIGN KEY (family_id) REFERENCES patent_family(family_id) ON DELETE CASCADE / FOREIGN KEY (lang_code) REFERENCES language(lang_code) / FOREIGN KEY (source_country) REFERENCES country_office(ctry_code)
+family_citation|PRIMARY KEY (citing_family_id, cited_family_id) / FOREIGN KEY (cited_family_id) REFERENCES patent_family(family_id) ON DELETE CASCADE / FOREIGN KEY (citing_family_id) REFERENCES patent_family(family_id) ON DELETE CASCADE
+family_member_application_ref|UNIQUE (member_id, data_format, appln_nr) / PRIMARY KEY (member_appln_ref_id) / FOREIGN KEY (country_code) REFERENCES country_office(ctry_code) / FOREIGN KEY (member_id) REFERENCES patent_family_member(member_id) ON DELETE CASCADE
+family_member_publication_ref|UNIQUE (member_id, data_format, sequence_nr, publn_nr) / PRIMARY KEY (member_publn_ref_id) / FOREIGN KEY (country_code) REFERENCES country_office(ctry_code) / FOREIGN KEY (member_id) REFERENCES patent_family_member(member_id) ON DELETE CASCADE
+international_application|UNIQUE (patent_id) / PRIMARY KEY (int_appln_id) / FOREIGN KEY (int_lang) REFERENCES language(lang_code) / FOREIGN KEY (int_patent_id) REFERENCES patent(patent_id) ON DELETE CASCADE / FOREIGN KEY (patent_id) REFERENCES patent(patent_id) ON DELETE CASCADE / FOREIGN KEY (receiving_office) REFERENCES country_office(ctry_code) / FOREIGN KEY (regional_office) REFERENCES country_office(ctry_code)
+ipc_techn_field|PRIMARY KEY (ipc_maingroup_symbol)
+keyword|UNIQUE (keyword_text, lang_code) / PRIMARY KEY (keyword_id) / FOREIGN KEY (lang_code) REFERENCES language(lang_code)
+kind_code|PRIMARY KEY (office_code, kind_code) / FOREIGN KEY (office_code) REFERENCES country_office(ctry_code) / CHECK ((is_grant = ANY (ARRAY['Y'::bpchar, 'N'::bpchar]))) / CHECK (((publication_level IS NULL) OR (publication_level = ANY (ARRAY['1'::bpchar, '2'::bpchar, '3'::bpchar]))))
+language|PRIMARY KEY (lang_code)
+legal_event_code|PRIMARY KEY (event_auth, event_code) / FOREIGN KEY (event_auth) REFERENCES country_office(ctry_code)
+legal_status_event|UNIQUE (patent_id, event_seq_nr) / PRIMARY KEY (event_id) / FOREIGN KEY (class_scheme_code) REFERENCES classification_scheme(scheme_code) / FOREIGN KEY (event_auth, event_code) REFERENCES legal_event_code(event_auth, event_code) / FOREIGN KEY (dataset_id) REFERENCES dataset(dataset_id) / FOREIGN KEY (event_auth) REFERENCES country_office(ctry_code) / FOREIGN KEY (lapse_country) REFERENCES country_office(ctry_code) / FOREIGN KEY (patent_id) REFERENCES patent(patent_id) ON DELETE CASCADE / FOREIGN KEY (ref_doc_auth) REFERENCES country_office(ctry_code)
+natural_person|PRIMARY KEY (person_id) / FOREIGN KEY (person_id) REFERENCES person(person_id) ON DELETE CASCADE
+non_patent_citation|UNIQUE (citation_id) / PRIMARY KEY (npl_id) / FOREIGN KEY (citation_id) REFERENCES patent_citation(citation_id) ON DELETE CASCADE
+organization|PRIMARY KEY (person_id) / FOREIGN KEY (person_id) REFERENCES person(person_id) ON DELETE CASCADE / CHECK (((psn_sector IS NULL) OR ((psn_sector)::text = ANY (ARRAY[('COMPANY'::character varying)::text, ('GOV'::character varying)::text, ('UNIVERSITY'::character varying)::text, ('NONPROFIT'::character varying)::text]))))
+patent|UNIQUE (appln_auth, appln_nr, appln_kind) / PRIMARY KEY (patent_id) / FOREIGN KEY (appl_type_code) REFERENCES application_type(appl_type_code) / FOREIGN KEY (appln_auth) REFERENCES country_office(ctry_code) / FOREIGN KEY (appln_lang) REFERENCES language(lang_code) / FOREIGN KEY (dataset_id) REFERENCES dataset(dataset_id) / FOREIGN KEY (receiving_office) REFERENCES country_office(ctry_code) / CHECK ((int_phase = ANY (ARRAY['Y'::bpchar, 'N'::bpchar]))) / CHECK ((nat_phase = ANY (ARRAY['Y'::bpchar, 'N'::bpchar]))) / CHECK ((reg_phase = ANY (ARRAY['Y'::bpchar, 'N'::bpchar])))
+patent_agent|PRIMARY KEY (patent_id, sequence_nr) / FOREIGN KEY (patent_id) REFERENCES patent(patent_id) ON DELETE CASCADE / FOREIGN KEY (person_id) REFERENCES person(person_id)
+patent_applicant|PRIMARY KEY (patent_id, sequence_nr) / FOREIGN KEY (patent_id) REFERENCES patent(patent_id) ON DELETE CASCADE / FOREIGN KEY (person_id) REFERENCES person(person_id)
+patent_assignee|PRIMARY KEY (patent_id, sequence_nr) / FOREIGN KEY (patent_id) REFERENCES patent(patent_id) ON DELETE CASCADE / FOREIGN KEY (person_id) REFERENCES person(person_id)
+patent_citation|UNIQUE (citing_publication_id, citation_type, citn_seq) / PRIMARY KEY (citation_id) / FOREIGN KEY (citing_publication_id, citing_patent_id) REFERENCES publication(publication_id, patent_id) / FOREIGN KEY (cited_publn_id, cited_patent_id) REFERENCES publication(publication_id, patent_id) / FOREIGN KEY (cited_country) REFERENCES country_office(ctry_code) / FOREIGN KEY (cited_patent_id) REFERENCES patent(patent_id) / FOREIGN KEY (cited_publn_id) REFERENCES publication(publication_id) / FOREIGN KEY (citing_patent_id) REFERENCES patent(patent_id) / FOREIGN KEY (citing_publication_id) REFERENCES publication(publication_id) / FOREIGN KEY (citn_gener_auth) REFERENCES country_office(ctry_code) / CHECK ((citation_type = ANY (ARRAY['P'::bpchar, 'N'::bpchar]))) / CHECK ((((cited_publn_id IS NULL) OR (cited_patent_id IS NOT NULL)) AND ((citation_type = 'P'::bpchar) OR ((cited_publn_id IS NULL) AND (cited_patent_id IS NULL)))))
+patent_citation_category|PRIMARY KEY (citation_id, category_code, relevant_claim) / FOREIGN KEY (category_code) REFERENCES citation_category(category_code) / FOREIGN KEY (citation_id) REFERENCES patent_citation(citation_id) ON DELETE CASCADE
+patent_classification|UNIQUE (patent_id, scheme_code, symbol, source_type) / PRIMARY KEY (patent_classification_id) / FOREIGN KEY (scheme_code, symbol) REFERENCES classification(scheme_code, symbol) / FOREIGN KEY (generating_office) REFERENCES country_office(ctry_code) / FOREIGN KEY (patent_id) REFERENCES patent(patent_id) ON DELETE CASCADE
+patent_examiner|PRIMARY KEY (patent_id, examiner_type, sequence_nr) / FOREIGN KEY (patent_id) REFERENCES patent(patent_id) ON DELETE CASCADE / FOREIGN KEY (person_id) REFERENCES person(person_id)
+patent_family|UNIQUE (family_type, source_family_id) / PRIMARY KEY (family_id) / FOREIGN KEY (dataset_id) REFERENCES dataset(dataset_id) / FOREIGN KEY (earliest_priority_country) REFERENCES country_office(ctry_code) / FOREIGN KEY (representative_publication_id) REFERENCES publication(publication_id)
+patent_family_member|UNIQUE (family_id, member_seq) / PRIMARY KEY (member_id) / FOREIGN KEY (family_id) REFERENCES patent_family(family_id) ON DELETE CASCADE / FOREIGN KEY (member_patent_id) REFERENCES patent(patent_id) / CHECK (((is_representative IS NULL) OR (is_representative = ANY (ARRAY['Y'::bpchar, 'N'::bpchar]))))
+patent_inventor|PRIMARY KEY (patent_id, sequence_nr) / FOREIGN KEY (patent_id) REFERENCES patent(patent_id) ON DELETE CASCADE / FOREIGN KEY (person_id) REFERENCES person(person_id)
+patent_keyword|PRIMARY KEY (patent_id, keyword_id) / FOREIGN KEY (keyword_id) REFERENCES keyword(keyword_id) / FOREIGN KEY (patent_id) REFERENCES patent(patent_id) ON DELETE CASCADE
+person|PRIMARY KEY (person_id) / FOREIGN KEY (ctry_code) REFERENCES country_office(ctry_code) / FOREIGN KEY (residence_ctry_code) REFERENCES country_office(ctry_code) / FOREIGN KEY (source_dataset_id) REFERENCES dataset(dataset_id) / CHECK ((person_type = ANY (ARRAY['N'::bpchar, 'L'::bpchar, 'U'::bpchar])))
+priority_claim|UNIQUE (patent_id, sequence_nr) / PRIMARY KEY (priority_id) / FOREIGN KEY (designated_region) REFERENCES country_office(ctry_code) / FOREIGN KEY (patent_id) REFERENCES patent(patent_id) ON DELETE CASCADE / FOREIGN KEY (prior_country) REFERENCES country_office(ctry_code) / FOREIGN KEY (prior_patent_id) REFERENCES patent(patent_id) ON DELETE CASCADE
+publication|UNIQUE (publn_auth, publn_nr, publn_kind) / UNIQUE (publication_id, patent_id) / PRIMARY KEY (publication_id) / FOREIGN KEY (dataset_id) REFERENCES dataset(dataset_id) / FOREIGN KEY (publn_auth, publn_kind) REFERENCES kind_code(office_code, kind_code) / FOREIGN KEY (patent_id) REFERENCES patent(patent_id) / FOREIGN KEY (publn_auth) REFERENCES country_office(ctry_code) / FOREIGN KEY (publn_lg) REFERENCES language(lang_code) / CHECK (((publn_first_grant IS NULL) OR (publn_first_grant = ANY (ARRAY['Y'::bpchar, 'N'::bpchar])))) / CHECK ((((number_of_claims IS NULL) OR (number_of_claims >= 0)) AND ((number_of_figures IS NULL) OR (number_of_figures >= 0))))
+related_application|UNIQUE (patent_id, sequence_nr) / PRIMARY KEY (relation_id) / FOREIGN KEY (patent_id) REFERENCES patent(patent_id) ON DELETE CASCADE / FOREIGN KEY (related_country) REFERENCES country_office(ctry_code) / FOREIGN KEY (related_patent_id) REFERENCES patent(patent_id) ON DELETE CASCADE
+title|UNIQUE (publication_id, lang_code, title_type) / PRIMARY KEY (title_id) / FOREIGN KEY (lang_code) REFERENCES language(lang_code) / FOREIGN KEY (publication_id) REFERENCES publication(publication_id) ON DELETE CASCADE
+CREATE FUNCTION
+probe
+A1 OK  accepted
+probe
+A2 23503 fk_citation_source_pair insert or update on table "patent_citation" violates foreign key constraint "fk_citation_source_pair"
+probe
+B1 23505 pk_patent_applicant duplicate key value violates unique constraint "pk_patent_applicant"
+probe
+B2 OK  accepted
+probe
+C1 23505 uq_claim_pub_lang_no duplicate key value violates unique constraint "uq_claim_pub_lang_no"
+probe
+C2 23514  Dependent claim 184 needs a parent
+probe
+C3 OK  accepted
+probe
+D1 OK  accepted
+probe
+D2 23514 ck_target_pair new row for relation "patent_citation" violates check constraint "ck_target_pair"
+probe
+D3 23514 ck_target_pair new row for relation "patent_citation" violates check constraint "ck_target_pair"
+SELECT 1
+DO
+probe
+D4 23514  N requires one detail and P forbids it
+probe
+D5 23514  N requires one detail and P forbids it
+probe
+D6 23514  N requires one detail and P forbids it
+probe
+D7 OK  accepted
+initial_order_errors
+0
+probe
+E3 23503 fk_section_owner insert or update on table "description_section" violates foreign key constraint "fk_section_owner"
+probe
+E4 23514 ck_section_self new row for relation "description_section" violates check constraint "ck_section_self"
+probe
+E5 OK  accepted
+probe
+E6 23514  parent must precede child
+ROLLBACK
+NOTICE:  trigger "edge_valid" for relation "patentdb.claim_dependency" does not exist, skipping
+NOTICE:  trigger "claim_valid" for relation "patentdb.claim" does not exist, skipping
+NOTICE:  trigger "section_order" for relation "description_section" does not exist, skipping
+NOTICE:  trigger "npl_owner" for relation "patent_citation" does not exist, skipping
+NOTICE:  trigger "npl_detail" for relation "non_patent_citation" does not exist, skipping
+FRESH_DDL_OK
+pip 22.0.2 from /usr/lib/python3/dist-packages/pip (python 3.10)

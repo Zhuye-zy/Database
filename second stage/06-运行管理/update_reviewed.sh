@@ -11,7 +11,7 @@ mkdir -p "$backup"
 docker exec "$name" pg_dump -U postgres -d patentdb -Fc > "$backup/patentdb.dump"
 docker exec -i "$name" psql -X -U postgres -d patentdb -v ON_ERROR_STOP=1 < "$ROOT/01-数据库结构/02-audit-migration.sql"
 docker exec -i "$name" psql -X -U postgres -d patentdb -v ON_ERROR_STOP=1 < "$ROOT/01-数据库结构/03-import-audit.sql"
-for migration in "$ROOT/01-数据库结构/"0[45]-*.sql; do
+for migration in "$ROOT/01-数据库结构/"0[456]-*.sql; do
  docker exec -i "$name" psql -X -U postgres -d patentdb -v ON_ERROR_STOP=1 < "$migration"
 done
 export PATENT_CONTAINER="$name"
